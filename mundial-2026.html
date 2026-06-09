@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mundial 2026 — Planilla por País</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0e1a;
+      --surface: #111827;
+      --card: #1a2235;
+      --border: #2a3650;
+      --accent: #3b82f6;
+      --accent2: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --win: #22c55e;
+      --draw: #f59e0b;
+      --loss: #ef4444;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    header h1 {
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      font-weight: 800;
+      background: linear-gradient(135deg, #3b82f6, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      color: var(--muted);
+      margin-top: 0.4rem;
+      font-size: 0.95rem;
+    }
+
+    .search-box {
+      max-width: 520px;
+      margin: 0 auto 2rem;
+      position: relative;
+    }
+
+    .search-box select {
+      width: 100%;
+      padding: 0.9rem 1.2rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 1rem;
+      appearance: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .search-box select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .search-box::after {
+      content: '▼';
+      position: absolute;
+      right: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+      font-size: 0.75rem;
+    }
+
+    .cache-info {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .cache-info span {
+      color: var(--accent);
+    }
+
+    .matches-container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .group-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin: 1.5rem 0 0.6rem;
+    }
+
+    .match-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 0.65rem;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 0.75rem;
+      transition: border-color 0.2s, transform 0.1s;
+    }
+
+    .match-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .match-card.highlight {
+      border-color: var(--accent2);
+      box-shadow: 0 0 0 1px var(--accent2)22;
+    }
+
+    .team {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .team.away {
+      flex-direction: row-reverse;
+      text-align: right;
+    }
+
+    .team-flag {
+      font-size: 1.6rem;
+      line-height: 1;
+    }
+
+    .team-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .team-name.selected {
+      color: var(--accent2);
+    }
+
+    .match-center {
+      text-align: center;
+      min-width: 90px;
+    }
+
+    .match-score {
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: var(--text);
+    }
+
+    .match-score.tbd {
+      font-size: 1rem;
+      color: var(--muted);
+    }
+
+    .match-date {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    .match-venue {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 120px;
+    }
+
+    .stage-badge {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 0.15rem 0.5rem;
+      border-radius: 20px;
+      margin-top: 0.25rem;
+      background: var(--border);
+      color: var(--muted);
+    }
+
+    .stage-badge.knockout {
+      background: #7c3aed22;
+      color: #a78bfa;
+      border: 1px solid #7c3aed44;
+    }
+
+    .placeholder {
+      text-align: center;
+      padding: 4rem 1rem;
+      color: var(--muted);
+    }
+
+    .placeholder .icon {
+      font-size: 3.5rem;
+      margin-bottom: 1rem;
+      opacity: 0.4;
+    }
+
+    .placeholder p {
+      font-size: 1rem;
+    }
+
+    .spinner {
+      display: flex;
+      justify-content: center;
+      padding: 3rem;
+    }
+
+    .spinner::after {
+      content: '';
+      width: 36px;
+      height: 36px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      max-width: 520px;
+      margin: 0 auto;
+      background: #ef444415;
+      border: 1px solid #ef444440;
+      border-radius: 12px;
+      padding: 1.2rem 1.5rem;
+      color: #fca5a5;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .summary-bar {
+      max-width: 760px;
+      margin: 0 auto 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.5rem;
+      display: flex;
+      gap: 1.5rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .summary-bar .flag-big { font-size: 2rem; }
+
+    .summary-bar .country-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      flex: 1;
+    }
+
+    .summary-stat {
+      text-align: center;
+    }
+
+    .summary-stat .value {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .summary-stat .label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .api-notice {
+      max-width: 760px;
+      margin: 2rem auto 0;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 1.2rem;
+    }
+
+    .api-notice a { color: var(--accent); text-decoration: none; }
+
+    .refresh-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 0.3rem 0.8rem;
+      cursor: pointer;
+      font-size: 0.78rem;
+      transition: all 0.2s;
+      margin-left: 0.5rem;
+    }
+
+    .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⚽ Mundial 2026</h1>
+  <p>Planilla completa de partidos por selección</p>
+</header>
+
+<div class="search-box">
+  <select id="countrySelect">
+    <option value="">— Elegí un país —</option>
+  </select>
+</div>
+
+<div class="cache-info" id="cacheInfo"></div>
+
+<div id="app"></div>
+
+<div class="api-notice">
+  Datos obtenidos de <a href="https://www.football-data.org" target="_blank">football-data.org</a> (API pública).
+  Los datos se refrescan automáticamente una vez por día.
+</div>
+
+<script>
+// ─── Config ────────────────────────────────────────────────────────────────
+// football-data.org free tier — no key needed for read-only public competition data
+// Competition ID 2000 = FIFA World Cup
+const API_BASE = 'https://api.football-data.org/v4';
+const COMPETITION = 'WC'; // World Cup
+const CACHE_KEY = 'mundial2026_data';
+const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
+
+// ─── Country flags (emoji) ──────────────────────────────────────────────────
+function flagEmoji(countryName) {
+  const map = {
+    'Argentina': '🇦🇷', 'Australia': '🇦🇺', 'Belgium': '🇧🇪', 'Brazil': '🇧🇷',
+    'Cameroon': '🇨🇲', 'Canada': '🇨🇦', 'Chile': '🇨🇱', 'Colombia': '🇨🇴',
+    'Croatia': '🇭🇷', 'Denmark': '🇩🇰', 'Ecuador': '🇪🇨', 'Egypt': '🇪🇬',
+    'England': '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'France': '🇫🇷', 'Germany': '🇩🇪', 'Ghana': '🇬🇭',
+    'Hungary': '🇭🇺', 'Iran': '🇮🇷', 'Italy': '🇮🇹', 'Japan': '🇯🇵',
+    'Mexico': '🇲🇽', 'Morocco': '🇲🇦', 'Netherlands': '🇳🇱', 'Nigeria': '🇳🇬',
+    'Poland': '🇵🇱', 'Portugal': '🇵🇹', 'Qatar': '🇶🇦', 'Romania': '🇷🇴',
+    'Saudi Arabia': '🇸🇦', 'Senegal': '🇸🇳', 'Serbia': '🇷🇸', 'South Korea': '🇰🇷',
+    'Spain': '🇪🇸', 'Switzerland': '🇨🇭', 'Tunisia': '🇹🇳', 'United States': '🇺🇸',
+    'Uruguay': '🇺🇾', 'Wales': '🏴󠁧󠁢󠁷󠁬󠁳󠁿', 'Costa Rica': '🇨🇷', 'Slovakia': '🇸🇰',
+    'Czechia': '🇨🇿', 'Albania': '🇦🇱', 'Austria': '🇦🇹', 'Georgia': '🇬🇪',
+    'Ukraine': '🇺🇦', 'Turkey': '🇹🇷', 'Scotland': '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'Slovenia': '🇸🇮',
+    'Venezuela': '🇻🇪', 'Peru': '🇵🇪', 'Bolivia': '🇧🇴', 'Paraguay': '🇵🇾',
+    'Panama': '🇵🇦', 'Honduras': '🇭🇳', 'Jamaica': '🇯🇲', 'Cuba': '🇨🇺',
+    'Guatemala': '🇬🇹', 'El Salvador': '🇸🇻', 'Haiti': '🇭🇹', 'Trinidad and Tobago': '🇹🇹',
+    'New Zealand': '🇳🇿', 'Indonesia': '🇮🇩', 'Thailand': '🇹🇭', 'Vietnam': '🇻🇳',
+    'Iraq': '🇮🇶', 'Jordan': '🇯🇴', 'Oman': '🇴🇲', 'Kuwait': '🇰🇼',
+    'Algeria': '🇩🇿', 'Mali': '🇲🇱', 'Ivory Coast': '🇨🇮', "Côte d'Ivoire": '🇨🇮',
+    'Tanzania': '🇹🇿', 'Kenya': '🇰🇪', 'Guinea': '🇬🇳', 'Angola': '🇦🇴',
+    'Congo DR': '🇨🇩', 'Zambia': '🇿🇲', 'Cape Verde': '🇨🇻',
+    'Uzbekistan': '🇺🇿', 'Kazakhstan': '🇰🇿', 'China PR': '🇨🇳',
+    'Korea Republic': '🇰🇷', 'Palestine': '🇵🇸', 'Bahrain': '🇧🇭',
+    'Greece': '🇬🇷', 'Iceland': '🇮🇸', 'Finland': '🇫🇮', 'Norway': '🇳🇴',
+    'Sweden': '🇸🇪',
+  };
+  return map[countryName] || '🏳️';
+}
+
+// ─── Stage labels ───────────────────────────────────────────────────────────
+function stageLabel(stage) {
+  const map = {
+    'GROUP_STAGE': 'Fase de Grupos',
+    'LAST_16': 'Octavos de Final',
+    'QUARTER_FINALS': 'Cuartos de Final',
+    'SEMI_FINALS': 'Semifinal',
+    'THIRD_PLACE': 'Tercer Puesto',
+    'FINAL': 'Final',
+  };
+  return map[stage] || stage;
+}
+
+function isKnockout(stage) {
+  return ['LAST_16','QUARTER_FINALS','SEMI_FINALS','THIRD_PLACE','FINAL'].includes(stage);
+}
+
+// ─── Date formatting ────────────────────────────────────────────────────────
+function formatDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('es-AR', {
+    weekday: 'short', day: 'numeric', month: 'short',
+    hour: '2-digit', minute: '2-digit', timeZoneName: 'short'
+  });
+}
+
+function today() {
+  return new Date().toDateString();
+}
+
+// ─── Cache ──────────────────────────────────────────────────────────────────
+function saveCache(data) {
+  localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), day: today(), data }));
+}
+
+function loadCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const { ts, day, data } = JSON.parse(raw);
+    if (day !== today()) return null; // new day → stale
+    if (Date.now() - ts > CACHE_TTL) return null;
+    return data;
+  } catch { return null; }
+}
+
+function clearCache() {
+  localStorage.removeItem(CACHE_KEY);
+}
+
+// ─── API fetch ───────────────────────────────────────────────────────────────
+async function fetchMatches() {
+  // football-data.org free tier allows unauthenticated requests with lower rate limits
+  const headers = { 'X-Auth-Token': '' }; // add token here if you have one
+  const res = await fetch(`${API_BASE}/competitions/${COMPETITION}/matches`, {
+    headers: { 'X-Auth-Token': '' }
+  });
+
+  if (!res.ok) {
+    // Fallback: try without auth header (some endpoints are open)
+    throw new Error(`API error ${res.status}: ${res.statusText}`);
+  }
+
+  const json = await res.json();
+  return json.matches || [];
+}
+
+// ─── Build team list from matches ───────────────────────────────────────────
+function extractTeams(matches) {
+  const teams = new Set();
+  for (const m of matches) {
+    if (m.homeTeam?.name) teams.add(m.homeTeam.name);
+    if (m.awayTeam?.name) teams.add(m.awayTeam.name);
+  }
+  return [...teams].sort((a, b) => a.localeCompare(b));
+}
+
+// ─── Filter matches for a country ───────────────────────────────────────────
+function filterMatches(matches, country) {
+  return matches.filter(m =>
+    m.homeTeam?.name === country || m.awayTeam?.name === country
+  ).sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
+}
+
+// ─── Render ──────────────────────────────────────────────────────────────────
+function renderMatches(matches, country) {
+  const app = document.getElementById('app');
+
+  if (!matches.length) {
+    app.innerHTML = `
+      <div class="placeholder">
+        <div class="icon">🔍</div>
+        <p>No se encontraron partidos para <strong>${country}</strong>.<br>
+        Es posible que el equipo no esté clasificado al Mundial 2026.</p>
+      </div>`;
+    return;
+  }
+
+  // Summary
+  const played = matches.filter(m => m.status === 'FINISHED');
+  const wins = played.filter(m =>
+    (m.homeTeam.name === country && m.score.winner === 'HOME_TEAM') ||
+    (m.awayTeam.name === country && m.score.winner === 'AWAY_TEAM')
+  ).length;
+  const draws = played.filter(m => m.score.winner === 'DRAW').length;
+  const losses = played.length - wins - draws;
+
+  let html = `
+    <div class="summary-bar">
+      <span class="flag-big">${flagEmoji(country)}</span>
+      <span class="country-title">${country}</span>
+      <div class="summary-stat"><div class="value">${matches.length}</div><div class="label">Partidos</div></div>
+      <div class="summary-stat"><div class="value" style="color:var(--win)">${wins}</div><div class="label">Ganados</div></div>
+      <div class="summary-stat"><div class="value" style="color:var(--draw)">${draws}</div><div class="label">Empates</div></div>
+      <div class="summary-stat"><div class="value" style="color:var(--loss)">${losses}</div><div class="label">Perdidos</div></div>
+    </div>
+    <div class="matches-container">`;
+
+  let lastStage = null;
+
+  for (const m of matches) {
+    const home = m.homeTeam.name || 'Por definir';
+    const away = m.awayTeam.name || 'Por definir';
+    const homeFlag = flagEmoji(home);
+    const awayFlag = flagEmoji(away);
+    const isHome = home === country;
+    const isAway = away === country;
+
+    if (m.stage !== lastStage) {
+      html += `<div class="group-label">${stageLabel(m.stage)}</div>`;
+      lastStage = m.stage;
+    }
+
+    let scoreHtml;
+    if (m.status === 'FINISHED') {
+      scoreHtml = `<div class="match-score">${m.score.fullTime.home} – ${m.score.fullTime.away}</div>`;
+    } else if (m.status === 'IN_PLAY' || m.status === 'PAUSED') {
+      scoreHtml = `<div class="match-score" style="color:var(--win)">${m.score.fullTime.home ?? 0} – ${m.score.fullTime.away ?? 0} <small style="font-size:.55rem">EN VIVO</small></div>`;
+    } else {
+      scoreHtml = `<div class="match-score tbd">vs</div>`;
+    }
+
+    const knock = isKnockout(m.stage);
+
+    html += `
+      <div class="match-card ${(isHome || isAway) ? 'highlight' : ''}">
+        <div class="team home">
+          <span class="team-flag">${homeFlag}</span>
+          <span class="team-name ${isHome ? 'selected' : ''}">${home}</span>
+        </div>
+        <div class="match-center">
+          ${scoreHtml}
+          <div class="match-date">${formatDate(m.utcDate)}</div>
+          ${m.venue ? `<div class="match-venue">📍 ${m.venue}</div>` : ''}
+          <span class="stage-badge ${knock ? 'knockout' : ''}">${m.group ?? stageLabel(m.stage)}</span>
+        </div>
+        <div class="team away">
+          <span class="team-flag">${awayFlag}</span>
+          <span class="team-name ${isAway ? 'selected' : ''}">${away}</span>
+        </div>
+      </div>`;
+  }
+
+  html += `</div>`;
+  app.innerHTML = html;
+}
+
+function renderError(msg) {
+  document.getElementById('app').innerHTML = `
+    <div class="error-box">
+      ⚠️ ${msg}<br><br>
+      <small>Si el torneo aún no comenzó, puede que la API no tenga datos disponibles todavía.<br>
+      Probá refrescar en unos minutos o revisá si la API requiere una API key.</small>
+    </div>`;
+}
+
+function renderLoading() {
+  document.getElementById('app').innerHTML = `<div class="spinner"></div>`;
+}
+
+function renderEmpty() {
+  document.getElementById('app').innerHTML = `
+    <div class="placeholder">
+      <div class="icon">🌍</div>
+      <p>Elegí una selección para ver su planilla completa.</p>
+    </div>`;
+}
+
+// ─── State ───────────────────────────────────────────────────────────────────
+let allMatches = [];
+
+function updateCacheInfo(fromCache) {
+  const el = document.getElementById('cacheInfo');
+  if (!fromCache) {
+    el.innerHTML = `Datos actualizados ahora · próxima actualización automática mañana
+      <button class="refresh-btn" onclick="forceRefresh()">↻ Actualizar</button>`;
+  } else {
+    const raw = localStorage.getItem(CACHE_KEY);
+    const { ts } = JSON.parse(raw);
+    const next = new Date(ts + CACHE_TTL).toLocaleTimeString('es-AR', {hour:'2-digit',minute:'2-digit'});
+    el.innerHTML = `Datos en caché · próxima actualización a las ${next}
+      <button class="refresh-btn" onclick="forceRefresh()">↻ Actualizar ahora</button>`;
+  }
+}
+
+async function forceRefresh() {
+  clearCache();
+  await loadData();
+  const sel = document.getElementById('countrySelect').value;
+  if (sel) renderMatches(filterMatches(allMatches, sel), sel);
+}
+
+async function loadData() {
+  const cached = loadCache();
+  if (cached) {
+    allMatches = cached;
+    updateCacheInfo(true);
+    return;
+  }
+
+  try {
+    const matches = await fetchMatches();
+    allMatches = matches;
+    saveCache(matches);
+    updateCacheInfo(false);
+  } catch (err) {
+    console.error(err);
+    renderError(`No se pudieron obtener los datos: ${err.message}`);
+    allMatches = [];
+  }
+}
+
+function populateSelect() {
+  const sel = document.getElementById('countrySelect');
+  const teams = extractTeams(allMatches);
+  teams.forEach(t => {
+    const opt = document.createElement('option');
+    opt.value = t;
+    opt.textContent = `${flagEmoji(t)} ${t}`;
+    sel.appendChild(opt);
+  });
+}
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+(async () => {
+  renderEmpty();
+  await loadData();
+  populateSelect();
+
+  document.getElementById('countrySelect').addEventListener('change', e => {
+    const country = e.target.value;
+    if (!country) { renderEmpty(); return; }
+    renderMatches(filterMatches(allMatches, country), country);
+  });
+})();
+</script>
+</body>
+</html>
